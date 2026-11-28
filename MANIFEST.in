@@ -1,0 +1,3 @@
+include README.md LICENSE
+recursive-include octoprint_usb_rfid/templates *
+recursive-include octoprint_usb_rfid/static *

@@ -1,0 +1,41 @@
+<div id="usb_rfid_dialog" class="modal hide fade" tabindex="-1" role="dialog" aria-hidden="true">
+    <div class="modal-header">
+        <a href="javascript:void(0)" class="close" data-dismiss="modal" aria-hidden="true">&times;</a>
+        <h3 data-bind="text: dialogMode() === 'tool' ? 'Select tool' : 'Unknown tag'"></h3>
+    </div>
+    <div class="modal-body">
+        <!-- ko if: dialogMode() === 'link' -->
+        <p>Tag <code data-bind="text: dialogUid"></code> is not linked to a spool.</p>
+        <!-- ko if: canLink -->
+        <label>Link it to</label>
+        <select class="input-block-level" data-bind="options: spools, optionsText: 'label', optionsValue: 'id', value: selectedSpool,
+                                                     optionsCaption: spoolsLoading() ? 'Loading spools...' : 'Choose a spool...'"></select>
+        <!-- /ko -->
+        <!-- ko ifnot: canLink -->
+        <div class="alert">
+            This Spoolman version cannot link tags. Update Spoolman to 0.27 or newer, or enter the UID above into the spool's UID extra field in Spoolman.
+        </div>
+        <!-- /ko -->
+        <!-- /ko -->
+
+        <!-- ko if: dialogMode() === 'tool' -->
+        <p>Which tool is this spool loaded in?</p>
+        <p><strong data-bind="text: dialogLabel"></strong></p>
+        <!-- /ko -->
+
+        <div class="alert alert-error" data-bind="visible: dialogError, text: dialogError"></div>
+    </div>
+    <div class="modal-footer">
+        <button class="btn" data-dismiss="modal" aria-hidden="true">Cancel</button>
+        <!-- ko if: dialogMode() === 'link' && canLink() -->
+        <button class="btn btn-primary" data-bind="click: linkSpool, enable: selectedSpool() && !busy()">
+            <i class="fa fa-spinner fa-spin" data-bind="visible: busy"></i> Link and select
+        </button>
+        <!-- /ko -->
+        <!-- ko if: dialogMode() === 'tool' -->
+        <!-- ko foreach: toolList -->
+        <button class="btn btn-primary" data-bind="click: $parent.chooseTool, enable: !$parent.busy(), text: 'Tool ' + $data"></button>
+        <!-- /ko -->
+        <!-- /ko -->
+    </div>
+</div>

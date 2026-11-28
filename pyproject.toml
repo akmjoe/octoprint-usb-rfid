@@ -1,0 +1,33 @@
+[build-system]
+requires = ["setuptools>=61", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "OctoPrint-UsbRfid"
+version = "0.1.0"
+description = "Tap an NFC tag on a USB reader (ACR122U or PN532) to select the active Spoolman spool in OctoPrint"
+readme = "README.md"
+authors = [{ name = "Joe Rothrock" }]
+license = { text = "GPL-3.0-or-later" }
+requires-python = ">=3.7,<4"
+dependencies = [
+    "nfcpy>=1.0.4",
+    "ndeflib>=0.3.3",
+    "requests",
+]
+
+[project.optional-dependencies]
+# ACR122U and other PC/SC readers; needs pcscd and libpcsclite (see README)
+pcsc = ["pyscard>=2.0"]
+
+[project.urls]
+Homepage = "https://github.com/akmjoe/octoprint-usb-rfid"
+
+[project.entry-points."octoprint.plugin"]
+usb_rfid = "octoprint_usb_rfid"
+
+[tool.setuptools.packages.find]
+include = ["octoprint_usb_rfid*"]
+
+[tool.setuptools.package-data]
+octoprint_usb_rfid = ["templates/*.jinja2", "static/js/*.js"]

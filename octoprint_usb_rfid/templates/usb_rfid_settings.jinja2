@@ -1,0 +1,110 @@
+<h3>USB RFID</h3>
+
+<div class="alert alert-error" data-bind="visible: loaded() && !spoolmanPlugin()">
+    The <strong>OctoPrint-Spoolman</strong> plugin is required. Install it from the Plugin Manager and set its Spoolman URL.
+</div>
+
+<h4>Reader</h4>
+<p>
+    <span class="label" data-bind="css: statusCss, text: statusText"></span>
+    <span data-bind="text: status().detail"></span>
+    <button class="btn btn-mini" data-bind="click: restartReader">Restart reader</button>
+</p>
+<p data-bind="visible: lastScan">
+    Last tag: <code data-bind="text: lastScan() ? lastScan().uid : ''"></code>
+    <!-- ko if: lastScan() && lastScan().records.length -->
+    <br><small class="muted" data-bind="text: lastScan().records.join(', ')"></small>
+    <!-- /ko -->
+</p>
+
+<form class="form-horizontal" onsubmit="return false;" data-bind="with: s">
+    <div class="control-group">
+        <div class="controls">
+            <label class="checkbox">
+                <input type="checkbox" data-bind="checked: enabled"> Enable the reader
+            </label>
+        </div>
+    </div>
+
+    <div class="control-group">
+        <label class="control-label">Reader type</label>
+        <div class="controls">
+            <select data-bind="value: backend">
+                <option value="pcsc">ACR122U / other PC/SC USB reader</option>
+                <option value="pn532">PN532 on a USB serial adapter</option>
+            </select>
+        </div>
+    </div>
+
+    <!-- ko if: backend() === 'pcsc' -->
+    <div class="alert" data-bind="visible: $parent.loaded() && !$parent.pyscard()">
+        The ACR122U needs some system packages and the <code>pyscard</code> Python package. See "ACR122U setup" in the plugin README.
+    </div>
+    <div class="control-group">
+        <label class="control-label">Reader name filter</label>
+        <div class="controls">
+            <input type="text" class="input-medium" data-bind="value: pcsc_reader" placeholder="ACR122">
+            <span class="help-block">Leave empty to use the first reader found.</span>
+        </div>
+    </div>
+    <div class="control-group">
+        <div class="controls">
+            <label class="checkbox">
+                <input type="checkbox" data-bind="checked: keep_buzzer"> Keep the reader beep
+            </label>
+        </div>
+    </div>
+    <!-- /ko -->
+
+    <!-- ko if: backend() === 'pn532' -->
+    <div class="control-group">
+        <label class="control-label">Serial adapter</label>
+        <div class="controls">
+            <select class="input-xxlarge" data-bind="options: $parent.portOptions, optionsText: 'label', optionsValue: 'path',
+                                                      value: pn532_device, optionsCaption: 'Select the PN532 adapter...'"></select>
+            <button class="btn btn-mini" data-bind="click: $parent.fetchState">Refresh</button>
+            <span class="help-block">
+                Pick the USB serial adapter the PN532 is wired to, <strong>not</strong> the printer. Names under <code>/dev/serial/by-id</code> stay the same after a reboot. The printer port is marked and cannot be used.
+            </span>
+        </div>
+    </div>
+    <!-- /ko -->
+
+    <h4>Spool selection</h4>
+
+    <div class="control-group">
+        <label class="control-label">Assign to</label>
+        <div class="controls">
+            <select data-bind="options: $parent.toolOptions, optionsText: 'label', optionsValue: 'value', value: tool, valueAllowUnset: true"></select>
+        </div>
+    </div>
+    <div class="control-group">
+        <div class="controls">
+            <label class="checkbox">
+                <input type="checkbox" data-bind="checked: block_while_printing"> Ignore tags while printing (pause first)
+            </label>
+            <span class="help-block">
+                OctoPrint-Spoolman records filament usage against the selected spool when the print pauses or ends, so changing the spool mid-print would charge it with filament already used.
+            </span>
+        </div>
+    </div>
+
+    <h4>Finding the spool</h4>
+    <p class="muted">
+        A spool ID written on the tag (a Spoolman label link, or JSON with "spool_id") is always used first.
+    </p>
+    <div class="control-group">
+        <div class="controls">
+            <label class="checkbox">
+                <input type="checkbox" data-bind="checked: use_tag_api"> Use Spoolman's tag links (Spoolman 0.27 or newer)
+            </label>
+        </div>
+    </div>
+    <div class="control-group">
+        <label class="control-label">UID extra field</label>
+        <div class="controls">
+            <input type="text" class="input-medium" data-bind="value: uid_field" placeholder="nfc_uid">
+            <span class="help-block">Spool extra field holding the tag UID, for older Spoolman versions or setups shared with klipper-usb-nfc. Leave empty to turn off.</span>
+        </div>
+    </div>
+</form>
