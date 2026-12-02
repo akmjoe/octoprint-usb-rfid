@@ -76,7 +76,7 @@ Then restart OctoPrint, plug in the reader, and run `pcsc_scan` to check that Li
 ## Usage
 
 - **Tap a tag:** the spool is selected for the configured tool, and a notification shows which spool it was. OctoPrint-Spoolman's sidebar updates straight away.
-- **Unknown tag:** a dialog asks which spool to link the tag to. Choosing one links the tag in Spoolman and selects the spool. The link is stored in Spoolman, so it also works from Spoolman's own web UI and other clients. This needs Spoolman 0.27 or newer.
+- **Unknown tag:** a dialog asks which spool to link the tag to. Choosing one links the tag in Spoolman and selects the spool. The link is stored in Spoolman, so it also works from Spoolman's own web UI and other clients. On Spoolman older than 0.27, the tag's UID is added to the spool's [UID extra field](#how-a-tag-is-matched-to-a-spool) instead.
 - **Several tools:** set **Assign to** to *Ask each time*, and a dialog asks which tool the spool is loaded in. You can also set a fixed tool.
 - **While printing:** by default, taps are ignored during a print. OctoPrint-Spoolman records filament usage against the selected spool when the print pauses or ends, so changing the spool mid-print would charge the new spool with filament that was already used. Pause the print first (for example, for a filament change), then tap.
 
@@ -88,7 +88,7 @@ When a tag is tapped, the plugin tries these in order and uses the first match:
 
 1. **A spool ID stored on the tag.** This can be an NDEF URI or Text record with a Spoolman label link (`web+spoolman:s-<id>` or `.../spool/show/<id>`) or a bare number, or an NDEF JSON record (for example OpenSpool format) with `spool_id` or `spoolman_id`.
 2. **Spoolman's tag links** (Spoolman 0.27 or newer). The tag's serial number (UID) is looked up in Spoolman. Each tap is also reported to Spoolman as a scan, so a Spoolman browser window paired with this reader (named `octoprint-<hostname>`) sees it.
-3. **A spool extra field holding the UID** (default name `nfc_uid`). This is for older Spoolman versions, and is the same field [klipper-usb-nfc](https://github.com/akmjoe/klipper-usb-nfc) uses, so tags work on both setups.
+3. **A spool extra field holding the UID** (default name `nfc_uid`). This is for older Spoolman versions, and is the same field [klipper-usb-nfc](https://github.com/akmjoe/klipper-usb-nfc) uses, so tags work on both setups. The field name is a setting, so you can use a field that already holds your UIDs, such as `card_uids`. One spool can have several tags: separate the UIDs with commas, semicolons or new lines, or enter a JSON list like `["04A1B2C3D4E580", "04F6A7B8C9D0E1"]`. Colons, spaces and dashes inside a UID are ignored, and upper or lower case both work. When Spoolman is older than 0.27, or *Use Spoolman's tag links* is off, linking a tag from the unknown-tag dialog adds its UID to this field, keeping any UIDs already there. The field has to exist in Spoolman (**Settings → Extra Fields → Spool**, type **Text**).
 
 ## Settings
 
@@ -102,7 +102,7 @@ When a tag is tapped, the plugin tries these in order and uses the first match:
 | Assign to | Tool 0 | The tool to assign the spool to, or *Ask each time* on printers with more than one extruder |
 | Ignore tags while printing | on | See [Usage](#usage) |
 | Use Spoolman's tag links | on | Look up and link tags with Spoolman 0.27+'s tag API |
-| UID extra field | `nfc_uid` | Spool extra field holding the tag UID. Leave empty to turn off. |
+| UID extra field | `nfc_uid` | Key of the spool extra field holding the tag UIDs, for example `card_uids`. Several UIDs can be listed. Leave empty to turn off. |
 
 ## PN532 wiring
 

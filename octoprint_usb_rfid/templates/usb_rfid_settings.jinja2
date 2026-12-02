@@ -104,7 +104,8 @@
         <label class="control-label">UID extra field</label>
         <div class="controls">
             <input type="text" class="input-medium" data-bind="value: uid_field" placeholder="nfc_uid">
-            <span class="help-block">Spool extra field holding the tag UID, for older Spoolman versions or setups shared with klipper-usb-nfc. Leave empty to turn off.</span>
+            <span class="help-block">Key of the spool extra field holding the tag UID, for older Spoolman versions or setups shared with klipper-usb-nfc. Use any existing field, for example <code>card_uids</code>. It can hold several UIDs separated by commas. Leave empty to turn off.</span>
         </div>
     </div>
+
 </form>

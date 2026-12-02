@@ -250,9 +250,10 @@ class UsbRfidPlugin(
 
         spool_id = spool_id_from_records(records)
 
-        can_link = True
+        field = (self._settings.get(["uid_field"]) or "").strip()
+        tag_api = self._settings.get_boolean(["use_tag_api"])
         lookup_error = None
-        if self._settings.get_boolean(["use_tag_api"]):
+        if tag_api:
             try:
                 result = client.scan(uid, self._reader_id(), "OctoPrint")
             except SpoolmanError as e:
@@ -260,17 +261,16 @@ class UsbRfidPlugin(
                 lookup_error = str(e)
                 result = {}
             if result is None:
-                can_link = False  # Spoolman older than 0.27
+                tag_api = False  # Spoolman older than 0.27
             elif spool_id is None:
                 spool_id = result.get("matched_spool_id")
                 if spool_id is None and result.get("matched_filament_id"):
                     return self._error("Tag {} is linked to filament #{} in Spoolman, not to a spool."
                                        .format(uid, result["matched_filament_id"]))
 
-        field = (self._settings.get(["uid_field"]) or "").strip()
         if spool_id is None and field:
             try:
-                spool_id = client.find_by_extra_field(field, uid)
+                spool_id = client.find_by_extra_field(field, uid, self._logger)
             except SpoolmanError as e:
                 self._logger.warning("Spoolman extra field lookup failed: %s", e)
                 lookup_error = str(e)
@@ -280,7 +280,8 @@ class UsbRfidPlugin(
             return self._error("Could not look up tag {}: {}".format(uid, lookup_error))
         if spool_id is None:
             self._logger.info("Tag %s is not linked to a spool", uid)
-            self._send("unknown_tag", uid=uid, can_link=can_link)
+            # Without the tag API, linking adds the UID to the extra field
+            self._send("unknown_tag", uid=uid, can_link=tag_api or bool(field))
             return
 
         self._activate(client, int(spool_id))
@@ -352,8 +353,7 @@ class UsbRfidPlugin(
             tool = None if tool is None or tool == "" else int(tool)
             client = self._spoolman_client()
             if command == "link":
-                client.link_tag(spool_id, normalize_uid(str(data["uid"])))
-                self._logger.info("Linked tag %s to spool #%s", data["uid"], spool_id)
+                self._link(client, spool_id, normalize_uid(str(data["uid"])))
         except (ValueError, TypeError):
             return flask.make_response(flask.jsonify(error="invalid spool or tool"), 400)
         except SpoolmanError as e:
@@ -363,6 +363,19 @@ class UsbRfidPlugin(
         if error:
             return flask.make_response(flask.jsonify(error=error), 400)
         return flask.jsonify(ok=True)
+
+    def _link(self, client, spool_id, uid):
+        """Link with Spoolman's tag API, or add the UID to the extra field
+        when the API is turned off or Spoolman is older than 0.27."""
+        if self._settings.get_boolean(["use_tag_api"]) and client.link_tag(spool_id, uid):
+            self._logger.info("Linked tag %s to spool #%s", uid, spool_id)
+            return
+        field = (self._settings.get(["uid_field"]) or "").strip()
+        if not field:
+            raise SpoolmanError("this Spoolman version cannot link tags - update Spoolman to "
+                                "0.27 or newer, or set a UID extra field in the plugin settings")
+        client.add_uid_to_field(spool_id, field, uid)
+        self._logger.info("Added tag %s to spool #%s's '%s' field", uid, spool_id, field)
 
     def on_api_get(self, request):
         if not Permissions.STATUS.can():
