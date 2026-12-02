@@ -78,6 +78,36 @@ $(function () {
             return options;
         });
 
+        // --- feedback G-code ---
+        self.feedbackSettings = [
+            {key: "gcode_spool_set", label: "Spool set", placeholder: "M300 S1500 P150"},
+            {key: "gcode_unknown_tag", label: "Unknown tag", placeholder: "M300 S400 P300"},
+            {key: "gcode_error", label: "Error", placeholder: "M300 S300 P120\nG4 P80\nM300 S300 P120"}
+        ];
+
+        // Same filtering as feedback_gcode_lines() in the backend
+        self.gcodeLines = function (script) {
+            return _.filter(_.map((script || "").split("\n"), function (line) {
+                return line.trim();
+            }), function (line) {
+                return line && line.charAt(0) !== ";";
+            });
+        };
+
+        // Sends what's in the box now, so it can be tried before saving
+        self.testGcode = function (item) {
+            var lines = self.gcodeLines(self.s[item.key]());
+            if (!lines.length) {
+                self.notify("USB RFID", "Enter some G-code first.", "notice");
+                return;
+            }
+            OctoPrint.control.sendGcode(lines).fail(function (xhr) {
+                self.notify("USB RFID", xhr.status === 409
+                    ? "Connect the printer first."
+                    : "Could not send the G-code.", "error");
+            });
+        };
+
         // --- dialog ---
         self.dialog = undefined;
         self.dialogMode = ko.observable("");

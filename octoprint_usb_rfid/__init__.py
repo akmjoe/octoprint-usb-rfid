@@ -25,6 +25,12 @@ SPOOLMAN_PLUGIN = "Spoolman"
 READER_SETTINGS = ("enabled", "backend", "pcsc_reader", "keep_buzzer", "pn532_device")
 
 
+def feedback_gcode_lines(script):
+    """The G-code lines in a feedback setting, without blank and comment-only lines."""
+    lines = (line.strip() for line in (script or "").splitlines())
+    return [line for line in lines if line and not line.startswith(";")]
+
+
 class UsbRfidPlugin(
     octoprint.plugin.StartupPlugin,
     octoprint.plugin.ShutdownPlugin,
@@ -55,6 +61,10 @@ class UsbRfidPlugin(
             "use_tag_api": True,        # Spoolman >= 0.27 tag links
             "uid_field": "nfc_uid",     # legacy: spool extra field holding the UID ("" = off)
             "blocklisted_port": "",     # internal: port we added to OctoPrint's serial blocklist
+            # G-code sent to the printer after a tap, e.g. "M300 S1500 P150" ("" = nothing)
+            "gcode_spool_set": "",
+            "gcode_unknown_tag": "",
+            "gcode_error": "",
         }
 
     def on_settings_save(self, data):
@@ -282,6 +292,7 @@ class UsbRfidPlugin(
             self._logger.info("Tag %s is not linked to a spool", uid)
             # Without the tag API, linking adds the UID to the extra field
             self._send("unknown_tag", uid=uid, can_link=tag_api or bool(field))
+            self._send_feedback_gcode("gcode_unknown_tag")
             return
 
         self._activate(client, int(spool_id))
@@ -313,6 +324,7 @@ class UsbRfidPlugin(
             return self._error(str(e))
         self._logger.info("Active spool for tool %s set to %s", tool, label)
         self._send("spool_set", tool=int(tool), spool_id=spool_id, label=label)
+        self._send_feedback_gcode("gcode_spool_set")
         return None
 
     def _send(self, msg_type, **data):
@@ -322,7 +334,21 @@ class UsbRfidPlugin(
     def _error(self, message):
         self._logger.warning(message)
         self._send("error", message=message)
+        self._send_feedback_gcode("gcode_error")
         return message
+
+    def _send_feedback_gcode(self, setting):
+        """Send the G-code configured for this outcome, for example an M300 beep."""
+        lines = feedback_gcode_lines(self._settings.get([setting]))
+        if not lines:
+            return
+        if not self._printer.is_operational():
+            self._logger.debug("Printer not connected, not sending %s", setting)
+            return
+        try:
+            self._printer.commands(lines, tags={"source:plugin", "plugin:usb_rfid"})
+        except Exception:
+            self._logger.exception("Could not send %s to the printer", setting)
 
     # ------------------------------------------------------------------
     # Simple API

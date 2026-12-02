@@ -108,4 +108,21 @@
         </div>
     </div>
 
+    <h4>Feedback</h4>
+    <p class="muted">
+        G-code sent to the printer after a tap, for example <code>M300</code> to sound the printer's beeper, or <code>M117</code> to show a message on its screen. One command per line. Leave empty to send nothing. Nothing is sent while the printer is disconnected.
+    </p>
+    <!-- ko foreach: $root.feedbackSettings -->
+    <div class="control-group">
+        <label class="control-label" data-bind="text: label"></label>
+        <div class="controls">
+            <textarea rows="2" class="input-xlarge" style="font-family: monospace"
+                      data-bind="value: $root.s[key], attr: {placeholder: placeholder}"></textarea>
+            <button class="btn btn-mini" data-bind="click: $root.testGcode, enable: $root.canControl()">Test</button>
+        </div>
+    </div>
+    <!-- /ko -->
+    <p class="muted">
+        <code>M300</code> needs a printer with a beeper and firmware that supports it. On Klipper it needs an <code>M300</code> macro in the printer config.
+    </p>
 </form>

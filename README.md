@@ -80,7 +80,26 @@ Then restart OctoPrint, plug in the reader, and run `pcsc_scan` to check that Li
 - **Several tools:** set **Assign to** to *Ask each time*, and a dialog asks which tool the spool is loaded in. You can also set a fixed tool.
 - **While printing:** by default, taps are ignored during a print. OctoPrint-Spoolman records filament usage against the selected spool when the print pauses or ends, so changing the spool mid-print would charge the new spool with filament that was already used. Pause the print first (for example, for a filament change), then tap.
 
+- **A beep on each tap:** the plugin can send G-code to the printer after each tap, for example `M300` to sound the printer's beeper. See [Feedback](#feedback).
+
 Linking and selecting spools needs OctoPrint's *Control* permission. Other users only see a notification.
+
+## Feedback
+
+In **Settings → USB RFID → Feedback**, enter G-code to send to the printer after a tap. Each box can hold several commands, one per line, and an empty box sends nothing.
+
+| Box | Sent when | Example |
+|-----|-----------|---------|
+| Spool set | A spool is selected: by a tap, or from the plugin's link or tool dialog | `M300 S1500 P150` |
+| Unknown tag | A tapped tag isn't linked to any spool | `M300 S400 P300` |
+| Error | Anything the plugin shows as an error, including a tap ignored while printing | `M300 S300 P120`<br>`G4 P80`<br>`M300 S300 P120` |
+
+`M300 S<frequency> P<milliseconds>` sounds the printer's beeper. Use **Test** next to a box to send its G-code straight away, before saving.
+
+- **Whether `M300` works depends on the printer.** Marlin supports it when the printer has a beeper, which most printers with an LCD do. Prusa firmware supports it too. Klipper needs an `M300` macro in its config. If the firmware doesn't support it, the printer ignores the command or reports an unknown command, and nothing else is affected.
+- **Other G-code works too,** for example `M117 Spool set` to show a message on the printer's screen.
+- **Nothing is sent while the printer is disconnected.**
+- **During a print,** the G-code is queued behind the moves already sent, so a beep may come a moment late.
 
 ## How a tag is matched to a spool
 
@@ -103,6 +122,7 @@ When a tag is tapped, the plugin tries these in order and uses the first match:
 | Ignore tags while printing | on | See [Usage](#usage) |
 | Use Spoolman's tag links | on | Look up and link tags with Spoolman 0.27+'s tag API |
 | UID extra field | `nfc_uid` | Key of the spool extra field holding the tag UIDs, for example `card_uids`. Several UIDs can be listed. Leave empty to turn off. |
+| Feedback: Spool set, Unknown tag, Error | empty | G-code sent to the printer after a tap. See [Feedback](#feedback). |
 
 ## PN532 wiring
 

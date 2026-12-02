@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "OctoPrint-UsbRfid"
-version = "0.1.0"
+version = "0.2.0"
 description = "Tap an NFC tag on a USB reader (ACR122U or PN532) to select the active Spoolman spool in OctoPrint"
 readme = "README.md"
 authors = [{ name = "Joe Rothrock" }]
